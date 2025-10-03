@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#081c24">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#00d4ff">
   <meta charset="UTF-8">
   <title>NASA Space Apps 2025 | Will it Rain on My Parade?</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
@@ -29,10 +29,7 @@
       display: flex;
       height: calc(100vh - 100px);
     }
-    #map {
-      flex: 2;
-      height: 100%;
-    }
+    #map { flex: 2; height: 100%; }
     .sidebar {
       flex: 1;
       background: rgba(255,255,255,0.1);
@@ -41,61 +38,38 @@
       backdrop-filter: blur(8px);
       border-left: 2px solid rgba(255,255,255,0.2);
     }
-    h3 {
-      color: #00e6ff;
-      margin-top: 0;
-    }
-    label {
-      display: block;
-      margin-top: 12px;
-      font-weight: bold;
-    }
+    h3 { color: #00e6ff; margin-top: 0; }
+    label { display: block; margin-top: 12px; font-weight: bold; }
     select, input, button {
-      margin-top: 6px;
-      padding: 6px;
-      border: none;
-      border-radius: 6px;
-      width: 100%;
+      margin-top: 6px; padding: 6px;
+      border: none; border-radius: 6px; width: 100%;
     }
     button {
-      background: #00d4ff;
-      color: #081c24;
-      font-weight: bold;
-      cursor: pointer;
-      transition: 0.3s;
+      background: #00d4ff; color: #081c24;
+      font-weight: bold; cursor: pointer; transition: 0.3s;
     }
-    button:hover {
-      background: #00a8cc;
-    }
+    button:hover { background: #00a8cc; }
     .verdict {
-      margin-top: 15px;
-      padding: 15px;
-      border-radius: 10px;
-      font-size: 1rem;
-      font-weight: bold;
-      text-align: center;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.5);
+      margin-top: 15px; padding: 15px;
+      border-radius: 10px; font-size: 1rem; font-weight: bold;
+      text-align: center; box-shadow: 0 3px 8px rgba(0,0,0,0.5);
     }
     .verdict.good { background: rgba(0, 255, 128, 0.2); color: #00ff99; }
     .verdict.warn { background: rgba(255, 255, 0, 0.2); color: #ffff66; }
     .verdict.bad { background: rgba(255, 0, 0, 0.2); color: #ff6666; }
     canvas { margin-top: 15px; background: #fff; border-radius: 8px; }
     footer {
-      background: #081c24;
-      color: #ccc;
-      text-align: center;
-      padding: 8px;
-      font-size: 0.9rem;
-      position: relative;
+      background: #081c24; color: #ccc;
+      text-align: center; padding: 8px; font-size: 0.9rem;
     }
   </style>
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js')
-      .then(()=> console.log('SW registered'))
-      .catch(e=> console.warn('SW failed', e));
-  }
-</script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js')
+        .then(()=> console.log('SW registered'))
+        .catch(e=> console.warn('SW failed', e));
+    }
+  </script>
 </head>
 <body>
   <header>
@@ -121,6 +95,12 @@
         <option value="humidity">Humidity</option>
         <option value="windspeed">Wind Speed</option>
       </select>
+
+      <label>Data Range:</label>
+      <select id="rangeType">
+        <option value="short">Daily Forecast (Open-Meteo)</option>
+        <option value="long">Extended (NASA POWER 2 Years)</option>
+      </select>
       
       <button onclick="checkParade()">Check Parade</button>
       
@@ -131,11 +111,10 @@
     </div>
   </main>
   <footer>
-    🌍 Data Source: Open-Meteo Forecast API | Built for NASA Space Apps Challenge 2025
+    🌍 Data Sources: Open-Meteo (Forecast) + NASA POWER (Extended Climatology) | Built for NASA Space Apps Challenge 2025
   </footer>
 
 <script>
-  // Initialize map
   let map = L.map('map').setView([20, 78], 5);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap'
@@ -155,59 +134,52 @@
   });
 
   async function checkParade() {
-    if(!selected) {
-      alert("Please select a location on the map!");
-      return;
-    }
+    if(!selected) { alert("Please select a location on the map!"); return; }
     const date = document.getElementById("dateInput").value;
     const start = document.getElementById("startTime").value || "00:00";
     const end = document.getElementById("endTime").value || "23:00";
     const param = document.getElementById("parameter").value;
+    const rangeType = document.getElementById("rangeType").value;
 
-    if(!date) {
-      alert("Please select a date.");
-      return;
+    let labels, values, unit, verdict;
+
+    if(rangeType === "short") {
+      // Open-Meteo short term
+      let url = `https://api.open-meteo.com/v1/forecast?latitude=${selected.lat}&longitude=${selected.lng}&hourly=temperature_2m,precipitation,relative_humidity_2m,windspeed_10m&timezone=auto&start_date=${date}&end_date=${date}`;
+      let res = await fetch(url);
+      let data = await res.json();
+      labels = data.hourly.time;
+
+      if(param==="rain") { values = data.hourly.precipitation; unit = "mm"; }
+      else if(param==="temperature") { values = data.hourly.temperature_2m; unit = "°C"; }
+      else if(param==="humidity") { values = data.hourly.relative_humidity_2m; unit = "%"; }
+      else if(param==="windspeed") { values = data.hourly.windspeed_10m; unit = "km/h"; }
+    } 
+    else {
+      // NASA POWER for 2 years daily averages
+      let today = new Date(date);
+      let endDate = new Date(today);
+      endDate.setFullYear(endDate.getFullYear()+2);
+
+      let startStr = today.toISOString().split("T")[0].replace(/-/g,"");
+      let endStr = endDate.toISOString().split("T")[0].replace(/-/g,"");
+
+      let varMap = { rain:"PRECTOTCORR", temperature:"T2M", humidity:"RH2M", windspeed:"WS2M" };
+      let url = `https://power.larc.nasa.gov/api/temporal/daily/point?parameters=${varMap[param]}&community=RE&longitude=${selected.lng}&latitude=${selected.lat}&start=${startStr}&end=${endStr}&format=JSON`;
+      
+      let res = await fetch(url);
+      let data = await res.json();
+
+      let series = data.properties.parameter[varMap[param]];
+      labels = Object.keys(series);
+      values = Object.values(series);
+      unit = (param==="rain") ? "mm/day" : (param==="temperature") ? "°C" : (param==="humidity") ? "%" : "m/s";
     }
 
-    // Open-Meteo API
-    let url = `https://api.open-meteo.com/v1/forecast?latitude=${selected.lat}&longitude=${selected.lng}&hourly=temperature_2m,precipitation,relative_humidity_2m,windspeed_10m&timezone=auto&start_date=${date}&end_date=${date}`;
+    // Compute average
+    let avg = (values.reduce((a,b)=>a+b,0) / values.length).toFixed(1);
 
-    let res = await fetch(url);
-    let data = await res.json();
-
-    let labels = data.hourly.time;
-    let values, unit, verdict;
-
-    if(param==="rain") {
-      values = data.hourly.precipitation;
-      unit = "mm";
-    } else if(param==="temperature") {
-      values = data.hourly.temperature_2m;
-      unit = "°C";
-    } else if(param==="humidity") {
-      values = data.hourly.relative_humidity_2m;
-      unit = "%";
-    } else if(param==="windspeed") {
-      values = data.hourly.windspeed_10m;
-      unit = "km/h";
-    }
-
-    // Parse hours properly
-    let startHour = parseInt(start.split(":")[0]);
-    let endHour = parseInt(end.split(":")[0]);
-    let rangeLabels = [], rangeValues = [];
-
-    labels.forEach((t,i) => {
-      let hour = new Date(t).getHours();
-      if(hour >= startHour && hour <= endHour) {
-        rangeLabels.push(t);
-        rangeValues.push(values[i]);
-      }
-    });
-
-    let avg = (rangeValues.reduce((a,b)=>a+b,0) / rangeValues.length).toFixed(1);
-
-    // Verdict logic
+    // Verdict
     if(param==="rain") {
       verdict = avg>5 ? "🌧 Heavy Rain - Not Suitable" : avg>0 ? "🌦 Light Rain - Maybe Risky" : "☀ No Rain - Perfect Parade";
     } else if(param==="temperature") {
@@ -215,31 +187,33 @@
     } else if(param==="humidity") {
       verdict = avg>80 ? "💧 Very Humid" : "👌 Comfortable Humidity";
     } else if(param==="windspeed") {
-      verdict = avg>30 ? "💨 Too Windy" : "🍃 Safe Wind Speeds";
+      verdict = avg>10 ? "💨 Too Windy" : "🍃 Safe Wind Speeds";
     }
 
     verdictBox.textContent = `Avg: ${avg} ${unit} | Verdict: ${verdict}`;
-    verdictBox.className = "verdict " + (verdict.includes("Perfect") || verdict.includes("Comfortable") || verdict.includes("Safe") ? "good" : verdict.includes("Light") || verdict.includes("Maybe") ? "warn" : "bad");
+    verdictBox.className = "verdict " + 
+      (verdict.includes("Perfect") || verdict.includes("Comfortable") || verdict.includes("Safe") ? "good" : 
+      verdict.includes("Light") || verdict.includes("Maybe") ? "warn" : "bad");
 
     // Chart update
     if(chart) chart.destroy();
     chart = new Chart(ctx, {
       type: "line",
       data: {
-        labels: rangeLabels,
+        labels: labels,
         datasets: [{
           label: param+" ("+unit+")",
-          data: rangeValues,
+          data: values,
           borderColor: "#00d4ff",
           backgroundColor: "rgba(0,212,255,0.2)"
         }]
       }
     });
 
-    // Best parade time (lowest rain or best comfort)
-    let bestIndex = rangeValues.indexOf(Math.min(...rangeValues));
-    let bestTime = rangeLabels[bestIndex];
-    document.getElementById("bestTime").textContent = "🎉 Best Parade Hour: " + bestTime + " ("+rangeValues[bestIndex]+unit+")";
+    // Best parade time/day
+    let bestIndex = values.indexOf(Math.min(...values));
+    let bestTime = labels[bestIndex];
+    document.getElementById("bestTime").textContent = "🎉 Best Parade Moment: " + bestTime + " ("+values[bestIndex]+unit+")";
   }
 </script>
 </body>

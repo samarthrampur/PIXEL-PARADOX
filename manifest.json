@@ -1,0 +1,13 @@
+{
+  "name": "Will It Rain on My Parade?",
+  "short_name": "ParadeWeather",
+  "description": "Parade weather checker — NASA Space Apps 2025 project",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#081c24",
+  "theme_color": "#081c24",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
